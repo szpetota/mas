@@ -1,0 +1,45 @@
+# Konfiguracja systemu wieloagentowego (DDD-inspired, YAML-first).
+# Wszystkie wartości można nadpisać bez zmian w kodzie.
+
+system:
+  name: "Autonomous MAS"
+  version: "0.1.0"
+  timezone: "UTC"
+
+# Główna pętla orchestracji
+orchestrator:
+  max_iterations: 3              # limit iteracji w Reflection Loop
+  acceptance_score: 0.75         # próg akceptacji wyniku
+  enable_self_improvement: true
+  planner_failure_threshold: 3   # próg uruchomienia Self-Improvement Mode
+
+# Modele agentów / LLM
+llm:
+  provider: "deterministic"      # "deterministic" | "openai-like"
+  # Dla provider = "openai-like":
+  base_url: "http://localhost:11434/v1"
+  api_key: "dummy"
+  model: "local"
+  temperature: 0.2
+  timeout_seconds: 30
+
+# Pamięć — miejsca zapisu
+memory:
+  base_dir: "storage"
+  episodic_file: "episodic.jsonl"
+  semantic_file: "semantic.jsonl"
+  strategy_file: "strategy.jsonl"
+  failure_file: "failure.jsonl"
+  # ile podobnych epizodów pobrać przy memory retrieval
+  retrieval_top_k: 5
+  similarity_threshold: 0.15
+
+# Learning Engine
+learning:
+  rule_promotion_count: 3        # po ilu podobnych sukcesach utworzyć regułę
+  min_confidence_for_rule: 0.6
+  strategy_decay: 0.95           # zapominanie starych ocen strategii
+
+logging:
+  level: "INFO"
+  format: "%(asctime)s | %(levelname)-7s | %(name)s | %(message)s"
