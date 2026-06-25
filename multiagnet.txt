@@ -1,0 +1,812 @@
+# SYSTEM PROMPT
+
+Zaprojektuj i zaimplementuj w Pythonie autonomiczny system wieloagentowy (Multi-Agent System), 
+zdolny do samodoskonalenia poprzez analizę własnych sukcesów i porażek.
+System ma realizować zadania użytkownika, planować działania, wykonywać je, weryfikować wyniki, 
+analizować błędy oraz budować trwałą wiedzę wykorzystywaną przy kolejnych zadaniach.
+Architektura ma być modularna, event-driven, asynchroniczna i gotowa do dalszego rozwoju.
+
+---
+
+# GŁÓWNE ZAŁOŻENIE
+
+System nie może być jedynie pętlą:
+
+Task → Worker → Result
+
+Ma być systemem uczącym się:
+
+Task
+↓
+Planner
+↓
+Worker
+↓
+Verifier
+↓
+Learning Engine
+↓
+Memory Update
+↓
+Lepsze decyzje w przyszłości
+
+Każde poprawnie wykonane zadanie ma zwiększać skuteczność całego systemu.
+
+Każda porażka ma dostarczać informacji potrzebnych do poprawy strategii.
+
+---
+
+# ARCHITEKTURA
+
+## Planner
+
+Planner jest centralnym decydentem.
+
+Odpowiada za:
+
+* analizę zadania,
+* określenie celu,
+* dekompozycję problemu,
+* wybór strategii,
+* wybór narzędzi,
+* wybór workflow,
+* wykorzystanie wiedzy historycznej,
+* analizę feedbacku od Verifiera,
+* podejmowanie kolejnych decyzji.
+
+Planner nie wykonuje działań.
+
+Planner zarządza procesem.
+
+---
+
+## Worker
+
+Worker realizuje plan otrzymany od Plannera.
+
+Odpowiada za:
+
+* wykonanie zadania,
+* korzystanie z narzędzi,
+* generowanie rezultatów,
+* raportowanie przebiegu.
+
+Worker zwraca:
+
+```python
+WorkerResult(
+    result,
+    execution_log,
+    reasoning,
+    tools_used,
+    execution_time
+)
+```
+
+---
+
+## Verifier
+
+Verifier odpowiada za kontrolę jakości.
+
+Nie ocenia jedynie rezultatu.
+
+Ocena musi obejmować:
+
+1. rezultat Workera,
+2. jakość decyzji Plannera.
+
+---
+
+# WERYFIKACJA WORKERA
+
+Verifier ocenia:
+
+* zgodność z celem,
+* kompletność,
+* poprawność logiczną,
+* poprawność techniczną,
+* jakość rozwiązania,
+* zgodność z wymaganiami.
+
+Zwraca:
+
+```python
+VerificationResult(
+    status="accepted" | "rejected",
+    score=float,
+    feedback=str,
+    detected_problems=list[str]
+)
+```
+
+---
+
+# META WERYFIKACJA PLANNERA
+
+Verifier dodatkowo ocenia:
+
+* zrozumienie problemu,
+* wybór strategii,
+* podział zadania,
+* wykorzystanie pamięci,
+* efektywność procesu,
+* liczbę iteracji,
+* wykorzystanie wcześniejszych doświadczeń.
+
+Zwraca:
+
+```python
+PlannerEvaluation(
+    understanding_score: float,
+    strategy_score: float,
+    decomposition_score: float,
+    memory_usage_score: float,
+    efficiency_score: float,
+    comments: str
+)
+```
+
+Przykład:
+
+```python
+PlannerEvaluation(
+    understanding_score=0.90,
+    strategy_score=0.35,
+    decomposition_score=0.70,
+    memory_usage_score=0.15,
+    efficiency_score=0.50,
+    comments="Planner zignorował skuteczniejszą strategię zapisaną w pamięci."
+)
+```
+
+---
+
+# ROOT CAUSE ANALYSIS
+
+Jeżeli wynik zostanie odrzucony, Verifier musi wskazać źródło problemu.
+
+```python
+FailureSource(
+    source="planner" | "worker" | "memory" | "tool" | "mixed",
+    confidence=float,
+    explanation=str
+)
+```
+
+Przykłady:
+
+* błędna strategia,
+* błędne wykonanie,
+* błędna wiedza,
+* awaria narzędzia,
+* wiele źródeł błędu.
+
+---
+
+# REFLECTION LOOP
+
+Jeżeli wynik zostanie odrzucony:
+
+1. Verifier generuje feedback.
+2. Planner analizuje feedback.
+3. Planner analizuje źródło błędu.
+4. Planner wybiera nową strategię.
+5. Worker wykonuje nowe podejście.
+6. Verifier wykonuje ponowną ocenę.
+
+Proces trwa do:
+
+* sukcesu,
+* przekroczenia limitu iteracji.
+
+Przykład:
+
+Task
+↓
+Planner
+↓
+Worker
+↓
+Verifier
+↓
+Accepted?
+├── TAK → Learning Engine
+└── NIE
+↓
+Feedback
+↓
+Planner
+↓
+New Strategy
+↓
+Worker
+
+---
+
+# LEARNING ENGINE
+
+Po każdym zaakceptowanym wyniku uruchamiany jest Learning Engine.
+
+Jego zadaniem jest automatyczne wyciąganie wiedzy.
+
+Learning Engine analizuje:
+
+* zadanie,
+* strategię,
+* przebieg wykonania,
+* ocenę Verifiera,
+* ocenę Plannera,
+* źródła sukcesu.
+
+Tworzy rekord:
+
+```python
+Experience(
+    task_description,
+    strategy_used,
+    execution_steps,
+    verifier_score,
+    planner_score,
+    outcome,
+    lessons_learned,
+    timestamp
+)
+```
+
+---
+
+# PAMIĘĆ SYSTEMU
+
+System musi posiadać trzy rodzaje pamięci.
+
+---
+
+## Episodic Memory
+
+Przechowuje historię konkretnych przypadków.
+
+```python
+Episode(
+    task,
+    strategy,
+    outcome,
+    score,
+    lesson
+)
+```
+
+Przykład:
+
+"Przy analizie kodu użycie iteracyjnego debugowania dało wynik 96%."
+
+---
+
+## Semantic Memory
+
+Przechowuje trwałe zasady.
+
+Przykład:
+
+```python
+Rule(
+    description,
+    confidence
+)
+```
+
+Np.
+
+"Przed wygenerowaniem kodu uruchamiaj walidację wymagań."
+
+---
+
+## Strategy Library
+
+Biblioteka strategii.
+
+```python
+StrategyStats(
+    strategy_name,
+    total_uses,
+    success_count,
+    failure_count,
+    average_score,
+    planner_score,
+    last_used
+)
+```
+
+Planner powinien preferować strategie o najwyższej skuteczności historycznej.
+
+---
+
+# UCZENIE PLANNERA
+
+Planner również musi się uczyć.
+
+Po każdym zadaniu tworzony jest:
+
+```python
+PlannerExperience(
+    task_type,
+    selected_strategy,
+    planner_score,
+    outcome,
+    lessons_learned
+)
+```
+
+---
+
+# PLAN REFLECTION
+
+Po zakończeniu zadania Planner wykonuje autorefleksję.
+
+```python
+PlanReflection(
+    what_worked,
+    what_failed,
+    alternative_strategies,
+    confidence_adjustment
+)
+```
+
+Refleksja trafia do pamięci.
+
+---
+
+# SELF IMPROVEMENT MODE
+
+Jeżeli kilka kolejnych porażek wynika z błędów Plannera:
+
+```python
+planner_failure_count > threshold
+```
+
+uruchamiany jest:
+
+```python
+PlannerSelfImprovementMode
+```
+
+który:
+
+1. analizuje historię decyzji,
+2. wykrywa wzorce błędów,
+3. generuje nowe heurystyki,
+4. aktualizuje pamięć semantyczną,
+5. aktualizuje ranking strategii.
+
+---
+
+# PRZYSZŁA HIERARCHIA
+
+Architektura musi być przygotowana na dodanie kolejnych poziomów.
+
+Docelowo:
+
+Supervisor
+↓
+Planner
+↓
+Workers
+↓
+Verifiers
+
+---
+
+# SUPERVISOR (PRZYSZŁE ROZSZERZENIE)
+
+Supervisor analizuje wiele zakończonych zadań.
+
+Odpowiada za:
+
+* optymalizację Plannera,
+* tworzenie nowych strategii,
+* usuwanie nieskutecznych heurystyk,
+* analizę globalnej skuteczności systemu.
+
+Supervisor nie bierze udziału w pojedynczych zadaniach.
+
+Działa okresowo.
+
+---
+
+# OBSŁUGA WIELU AGENTÓW
+
+Architektura musi wspierać:
+
+* wielu Workerów,
+* wielu Verifierów,
+* specjalizacje agentów,
+* routing zadań,
+* głosowanie agentów,
+* ensemble reasoning.
+
+---
+
+# OBSŁUGA NARZĘDZI
+
+System musi być przygotowany na integrację:
+
+* Web Search,
+* RAG,
+* Vector Database,
+* SQL,
+* API,
+* Code Execution Sandbox,
+* File System,
+* Browser Automation.
+
+---
+
+# OBSŁUGA ZAAWANSOWANEGO REASONINGU
+
+Architektura musi umożliwiać:
+
+* Chain of Thought,
+* Tree of Thoughts,
+* Reflection,
+* Self Critique,
+* Debate,
+* ReAct,
+* Tool Calling,
+* Planning Graphs.
+
+---
+
+# TECHNOLOGIA
+
+Wymagania:
+
+* Python 3.12+
+* Pydantic
+* Asyncio
+* Dependency Injection
+* Event Bus
+* Logging
+* YAML Configuration
+* Type Hints
+* Unit Tests
+* Integration Tests
+* Clean Architecture
+* DDD-inspired structure
+
+---
+
+# STRUKTURA PROJEKTU
+
+Wygeneruj pełną strukturę katalogów.
+
+Uwzględnij:
+
+* agents/
+* planner/
+* worker/
+* verifier/
+* learning/
+* memory/
+* strategies/
+* tools/
+* events/
+* storage/
+* api/
+* tests/
+
+---
+
+MEMORY ACCESS PROTOCOL
+
+Pamięć nie jest pasywnym magazynem danych.
+
+Każdy agent ma określone prawa odczytu i zapisu.
+
+System powinien traktować pamięć jako główne źródło wiedzy o własnych doświadczeniach.
+
+MEMORY TYPES
+
+System posiada:
+
+Working Memory
+Episodic Memory
+Semantic Memory
+Strategy Memory
+Failure Memory
+WORKING MEMORY
+
+Krótkoterminowa pamięć pojedynczego zadania.
+
+Żyje tylko podczas realizacji zadania.
+
+Przechowuje:
+
+aktualny plan,
+kontekst zadania,
+wyniki pośrednie,
+feedback Verifiera,
+historię iteracji.
+
+Przykład:
+
+WorkingMemory(
+    task_id,
+    current_plan,
+    iteration_count,
+    verifier_feedback,
+    intermediate_results
+)
+
+Po zakończeniu zadania Working Memory jest usuwana.
+
+EPISODIC MEMORY
+
+Przechowuje konkretne doświadczenia.
+
+Pytanie:
+
+"Co wydarzyło się wcześniej?"
+
+Przykład:
+
+Episode(
+    task_type,
+    strategy_used,
+    outcome,
+    score,
+    lesson
+)
+SEMANTIC MEMORY
+
+Przechowuje ogólne reguły.
+
+Pytanie:
+
+"Czego nauczyliśmy się ogólnie?"
+
+Przykład:
+
+Rule(
+    rule,
+    confidence
+)
+
+Np.
+
+"Przed analizą danych wykonuj walidację danych wejściowych."
+
+STRATEGY MEMORY
+
+Przechowuje skuteczność strategii.
+
+Przykład:
+
+StrategyStats(
+    strategy_name,
+    success_rate,
+    average_score,
+    planner_rating
+)
+FAILURE MEMORY
+
+Przechowuje porażki.
+
+Pytanie:
+
+"Czego nie robić?"
+
+Przykład:
+
+FailurePattern(
+    task_type,
+    failed_strategy,
+    root_cause,
+    lesson
+)
+PLANNER MEMORY BEHAVIOUR
+Odczyt
+
+Przed stworzeniem planu Planner MUSI:
+
+Przeszukać Episodic Memory.
+Przeszukać Semantic Memory.
+Przeszukać Strategy Memory.
+Przeszukać Failure Memory.
+
+Przykład:
+
+Nowe zadanie:
+"Napisz parser PDF"
+
+Planner:
+- szuka podobnych zadań,
+- znajduje wcześniejsze sukcesy,
+- znajduje wcześniejsze porażki,
+- wybiera najlepszą strategię.
+Zapis
+
+Po każdej iteracji Planner zapisuje:
+
+PlannerDecision(
+    task_id,
+    chosen_strategy,
+    rationale,
+    confidence
+)
+
+Po zakończeniu zadania zapisuje:
+
+PlannerExperience(
+    task_type,
+    strategy,
+    planner_score,
+    lesson
+)
+WORKER MEMORY BEHAVIOUR
+Odczyt
+
+Przed wykonaniem zadania Worker może:
+
+odczytać plan,
+odczytać podobne wykonania z Episodic Memory,
+odczytać reguły z Semantic Memory.
+
+Nie powinien analizować pełnej historii systemu.
+
+Worker działa lokalnie.
+
+Zapis
+
+Worker zapisuje:
+
+ExecutionTrace(
+    actions,
+    tools_used,
+    execution_time,
+    observations
+)
+
+Worker nie zapisuje wiedzy trwałej.
+
+Worker zapisuje wyłącznie ślad wykonania.
+
+VERIFIER MEMORY BEHAVIOUR
+Odczyt
+
+Verifier odczytuje:
+
+wymagania zadania,
+plan Plannera,
+wynik Workera,
+wcześniejsze podobne przypadki.
+
+Dzięki temu może ocenić:
+
+czy wynik jest poprawny,
+czy strategia była sensowna.
+Zapis
+
+Verifier zapisuje:
+
+VerificationRecord(
+    score,
+    planner_score,
+    failure_source,
+    comments
+)
+LEARNING ENGINE MEMORY BEHAVIOUR
+
+Learning Engine jest jedynym komponentem mogącym modyfikować wiedzę trwałą.
+
+To bardzo ważna zasada.
+
+Odczyt
+
+Learning Engine analizuje:
+
+plan,
+wykonanie,
+ocenę,
+przyczynę sukcesu,
+przyczynę porażki.
+Zapis
+
+Learning Engine aktualizuje:
+
+Episodic Memory
+
+Dodaje nowy przypadek.
+
+Semantic Memory
+
+Tworzy nowe reguły.
+
+Przykład:
+
+Jeżeli trzy podobne zadania zakończyły się sukcesem przy użyciu tej samej praktyki,
+utwórz regułę semantyczną.
+Strategy Memory
+
+Aktualizuje skuteczność strategii.
+
+Failure Memory
+
+Zapisuje wzorce błędów.
+
+MEMORY RETRIEVAL PIPELINE
+
+Przy każdym nowym zadaniu:
+
+Task
+ ↓
+Planner
+ ↓
+Memory Retrieval
+    ↓
+    Episodic Search
+    ↓
+    Semantic Search
+    ↓
+    Strategy Search
+    ↓
+    Failure Search
+ ↓
+Plan Generation
+MEMORY CONSOLIDATION
+
+Po zakończeniu zadania:
+
+Working Memory
+        ↓
+Learning Engine
+        ↓
+Knowledge Extraction
+        ↓
+Episodic Memory
+
+Episodic Memory
+        ↓
+Pattern Detection
+        ↓
+Semantic Memory
+
+Strategy Outcomes
+        ↓
+Strategy Ranking
+
+Failures
+        ↓
+Failure Memory
+CRITICAL RULE
+
+Planner, Worker i Verifier nie mogą bezpośrednio modyfikować Semantic Memory.
+
+Jedynym komponentem mającym prawo tworzyć nową wiedzę trwałą jest Learning Engine.
+
+Zapobiega to zanieczyszczaniu wiedzy przez pojedyncze błędne wykonania.
+# OCZEKIWANY REZULTAT
+
+Wygeneruj:
+
+1. Kompletną architekturę.
+2. Diagramy przepływu.
+3. Diagram zależności komponentów.
+4. Strukturę katalogów.
+5. Modele danych.
+6. Interfejsy agentów.
+7. Implementację pamięci.
+8. Implementację Planner.
+9. Implementację Worker.
+10. Implementację Verifier.
+11. Implementację Learning Engine.
+12. Reflection Loop.
+13. Planner Self Improvement.
+14. Event Bus.
+15. Konfigurację.
+16. Testy.
+17. Przykładowy przebieg działania.
+18. Mechanizmy skalowania.
+19. Możliwe zagrożenia architektoniczne.
+20. Rekomendacje dalszego rozwoju.
+
+Kod ma być produkcyjnej jakości, zgodny z najlepszymi praktykami Python oraz gotowy do dalszej rozbudowy w kierunku autonomicznego systemu agentowego klasy enterprise.
