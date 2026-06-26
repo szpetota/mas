@@ -33,8 +33,14 @@ from mas.api import MultiAgentSystem, SystemConfig
 from mas.domain import Task
 from mas.llm import OpenAILikeClient, OpenAILikeConfig
 
+<<<<<<< HEAD
 # UWAGA: nie umieszczaj klucza API w pliku. Pobieraj go ze zmiennej
 # środowiskowej MAS_LLM_API_KEY (patrz .gitignore i docstring tego pliku).
+=======
+# Domyślny klucz API (Groq free tier). Można nadpisać zmienną środowiskową
+# MAS_LLM_API_KEY. UWAGA: nie commituj tego pliku z prawdziwym kluczem do repo.
+_DEFAULT_API_KEY = "gsk_...."
+>>>>>>> 92d92a0 (Twój opis zmian)
 
 
 def configure_logging(level: str = "INFO") -> None:
@@ -86,6 +92,7 @@ async def run_with_real_llm() -> None:
     cfg.acceptance_score = 0.6  # niższy próg, bo code-gen rzadko ma 0.92
     cfg.rule_promotion_count = 2
 
+<<<<<<< HEAD
     # Klucz API wymagany — pobierany wyłącznie ze zmiennej środowiskowej.
     api_key = os.getenv("MAS_LLM_API_KEY")
     if not api_key:
@@ -94,6 +101,10 @@ async def run_with_real_llm() -> None:
         print("    set MAS_LLM_API_KEY=gsk_twoj_klucz_groq\n")
         print("Klucz (darmowy): https://console.groq.com  ->  API Keys")
         return
+=======
+    # Klucz: zmienna środowiskowa ma pierwszeństwo, potem domyślny.
+    api_key = os.getenv("MAS_LLM_API_KEY", _DEFAULT_API_KEY)
+>>>>>>> 92d92a0 (Twój opis zmian)
     llm_config = OpenAILikeConfig(
         base_url=os.getenv("MAS_LLM_BASE_URL", "https://api.groq.com/openai/v1"),
         api_key=api_key,
