@@ -14,7 +14,6 @@ from __future__ import annotations
 
 import asyncio
 import logging
-import tempfile
 from pathlib import Path
 
 from mas.api import MultiAgentSystem, SystemConfig
@@ -36,9 +35,13 @@ def banner(text: str) -> None:
 
 async def main() -> None:
     configure_logging()
-    tmp = Path(tempfile.mkdtemp(prefix="mas_demo_"))
 
-    cfg = SystemConfig(memory_base_dir=str(tmp / "storage"))
+    # Pamięć trwała — w katalogu projektu, nie w temp.
+    project_root = Path(__file__).resolve().parent.parent
+    storage_dir = project_root / "storage"
+    storage_dir.mkdir(parents=True, exist_ok=True)
+
+    cfg = SystemConfig(memory_base_dir=str(storage_dir))
     cfg.max_iterations = 3
     cfg.acceptance_score = 0.5  # obniżone, by deterministyczny LLM przechodził
     cfg.rule_promotion_count = 2
@@ -84,7 +87,7 @@ async def main() -> None:
     for e in system.event_bus.history()[-15:]:
         print(f"  {e.timestamp:%H:%M:%S} | {e.type_name():<35} task={e.task_id}")
 
-    print(f"\n  Pamięć zapisana w: {tmp / 'storage'}")
+    print(f"\n  Pamięć zapisana w: {storage_dir}")
 
 
 if __name__ == "__main__":
